@@ -16,7 +16,7 @@ struct VaoPushApp: App {
         let start = ProcessInfo.processInfo.systemUptime
         Logger(subsystem: "app.vaovao.push", category: "Startup").notice("app_model_begin")
         #endif
-        _model = State(initialValue: PrototypeModel())
+        _model = State(initialValue: PrototypeModel.shared)
         #if DEBUG
         Logger(subsystem: "app.vaovao.push", category: "Startup").notice("app_model_ms=\((ProcessInfo.processInfo.systemUptime - start) * 1000, privacy: .public)")
         #endif

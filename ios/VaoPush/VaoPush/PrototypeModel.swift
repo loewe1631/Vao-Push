@@ -32,6 +32,11 @@ enum ServerRemovalResult {
 
 @MainActor @Observable
 final class PrototypeModel {
+    static let shared = PrototypeModel()
+    var widgetRefreshInProgress = false
+    @ObservationIgnored private var widgetRefreshTask: Task<WidgetRefreshOutcome, Never>?
+    @ObservationIgnored private var serverSyncTasks: [String: Task<Bool, Never>] = [:]
+    @ObservationIgnored private var startupTask: Task<Void, Never>?
     var cards: [SavedCard] = []
     var snapshots: [ReceivedState] = []
     var messages: [ReceivedMessage] = []
@@ -46,7 +51,6 @@ final class PrototypeModel {
     var error: String?
     var isReady = false
     var startupError: String?
-    @ObservationIgnored private var starting = false
     @ObservationIgnored private var store: SharedStore?
     @ObservationIgnored private lazy var infoClient = ServerInfoClient()
     @ObservationIgnored private lazy var deviceClient = DeviceClient()
@@ -68,9 +72,19 @@ final class PrototypeModel {
     }
 
     func start() async {
-        guard !isReady, !starting else { return }
-        starting = true; startupError = nil
-        defer { starting = false }
+        guard !isReady else { return }
+        if let startupTask {
+            await startupTask.value
+            return
+        }
+        let task = Task { await self.prepareLocalCache() }
+        startupTask = task
+        await task.value
+        startupTask = nil
+    }
+
+    private func prepareLocalCache() async {
+        startupError = nil
         #if DEBUG
         let start = ProcessInfo.processInfo.systemUptime
         #endif
@@ -293,17 +307,56 @@ final class PrototypeModel {
         } catch { connectionErrors[id] = error.localizedDescription }
     }
 
+    private var enabledSyncIDs: [String] {
+        connections.filter { $0.isEnabled && !$0.isDemo && $0.bindingID != nil }.map(\.id)
+    }
+
     func syncAll() async {
-        let ids = connections.filter { $0.isEnabled && !$0.isDemo && $0.bindingID != nil }.map(\.id)
-        await withTaskGroup(of: Void.self) { group in
+        _ = await syncServers(enabledSyncIDs)
+    }
+
+    private func syncServers(_ ids: [String]) async -> Int {
+        await withTaskGroup(of: Bool.self) { group in
             for id in ids { group.addTask { await self.syncServer(id: id) } }
+            var completed = 0
+            for await success in group where success { completed += 1 }
+            return completed
         }
     }
 
-    func syncServer(id: String) async {
+    func syncAndRequestWidgetRefresh() async -> WidgetRefreshOutcome {
+        if let widgetRefreshTask { return await widgetRefreshTask.value }
+        widgetRefreshInProgress = true
+        let task = Task {
+            await start()
+            guard isReady else { return WidgetRefreshOutcome.localUnavailable }
+            let ids = enabledSyncIDs
+            let completed = await syncServers(ids)
+            WidgetCenter.shared.reloadTimelines(ofKind: PrototypeStorage.widgetKind)
+            return WidgetRefreshOutcome.requested(completed: completed, total: ids.count)
+        }
+        widgetRefreshTask = task
+        let outcome = await task.value
+        widgetRefreshTask = nil
+        widgetRefreshInProgress = false
+        return outcome
+    }
+
+    @discardableResult
+    func syncServer(id: String) async -> Bool {
+        if let task = serverSyncTasks[id] { return await task.value }
+        let task = Task { await self.performServerSync(id: id) }
+        serverSyncTasks[id] = task
+        let success = await task.value
+        serverSyncTasks[id] = nil
+        return success
+    }
+
+    private func performServerSync(id: String) async -> Bool {
         guard let store, let connection = connections.first(where: { $0.id == id }), connection.isEnabled,
-              !connection.isDemo, let owner = connection.owner, !syncing.contains(id) else { return }
-        syncing.insert(id); defer { syncing.remove(id) }
+              !connection.isDemo, let owner = connection.owner else { return false }
+        syncing.insert(id)
+        defer { syncing.remove(id) }
         do {
             guard let data = try CredentialVault.load(id: id) else { throw CoreError.invalid("设备凭证缺失，请重新添加服务器。") }
             var credentials = try JSONDecoder().decode(DeviceCredentials.self, from: data)
@@ -342,7 +395,7 @@ final class PrototypeModel {
                 cursor = page.cursor
             }
             try reload()
-            try await syncWebCards(connection: connection, credentials: credentials)
+            let cardsSynced = try await syncWebCards(connection: connection, credentials: credentials)
             let ownIDs = Set(cards.filter { $0.source.owner == owner && $0.card.remote == nil && $0.card.message == nil }.compactMap { snapshot(for: $0)?.dataID })
             try await deviceClient.subscriptions(baseURL: connection.baseURL, token: credentials.deviceToken, dataIDs: Array(ownIDs))
             let apns = try CredentialVault.load(id: "installation-apns").flatMap { String(data: $0, encoding: .utf8) }
@@ -350,8 +403,12 @@ final class PrototypeModel {
             try await deviceClient.register(baseURL: connection.baseURL, token: credentials.deviceToken,
                 apns: apns, widget: widget, environment: PushEnvironment.current)
             connectionErrors[id] = nil
-            if changed { WidgetCenter.shared.reloadTimelines(ofKind: PrototypeStorage.widgetKind) }
-        } catch { connectionErrors[id] = error.localizedDescription }
+            if changed, widgetRefreshTask == nil { WidgetCenter.shared.reloadTimelines(ofKind: PrototypeStorage.widgetKind) }
+            return cardsSynced
+        } catch {
+            connectionErrors[id] = error.localizedDescription
+            return false
+        }
     }
 
     func importCard(connectionID: String, code: String) async throws {
@@ -365,21 +422,23 @@ final class PrototypeModel {
         try reload(); WidgetCenter.shared.reloadTimelines(ofKind: PrototypeStorage.widgetKind)
     }
 
-    private func syncWebCards(connection: ServerConnection, credentials: DeviceCredentials) async throws {
-        guard let store, let owner = connection.owner else { return }
+    private func syncWebCards(connection: ServerConnection, credentials: DeviceCredentials) async throws -> Bool {
+        guard let store, let owner = connection.owner else { return false }
         let ids: [String]
         do { ids = try await cardClient.list(base: connection.baseURL, token: credentials.deviceToken) }
-        catch DeviceClientError.rejected(404, _) { return }
-        guard connections.contains(where: { $0.id == connection.id && $0.isEnabled && $0.bindingID == credentials.bindingID }) else { return }
+        catch DeviceClientError.rejected(404, _) { return true }
+        guard connections.contains(where: { $0.id == connection.id && $0.isEnabled && $0.bindingID == credentials.bindingID }) else { return false }
         var changed = false
+        var allReadable = true
         for id in ids {
             do {
                 let info = try await cardClient.fetch(base: connection.baseURL, token: credentials.deviceToken, id: id)
-                guard connections.contains(where: { $0.id == connection.id && $0.isEnabled && $0.bindingID == credentials.bindingID }) else { return }
+                guard connections.contains(where: { $0.id == connection.id && $0.isEnabled && $0.bindingID == credentials.bindingID }) else { return false }
                 if try store.acceptCard(info, owner: owner) { changed = true }
             } catch {
                 let unavailable: Bool
                 if case DeviceClientError.rejected(let status, _) = error { unavailable = status == 403 || status == 404 } else { unavailable = false }
+                if !unavailable { allReadable = false }
                 if try store.markCard(id, owner: owner, unavailable: unavailable, issue: unavailable ? "订阅已撤销或来源不可用，请重新导入。" : "暂未更新，保留上次设计；可恢复跟随Web后重试。") { changed = true }
             }
         }
@@ -387,7 +446,8 @@ final class PrototypeModel {
             if try store.markCard(card.remote!.id, owner: owner, unavailable: true, issue: "订阅已撤销，请重新导入或移除本机卡片。") { changed = true }
         }
         try reload()
-        if changed { WidgetCenter.shared.reloadTimelines(ofKind: PrototypeStorage.widgetKind) }
+        if changed, widgetRefreshTask == nil { WidgetCenter.shared.reloadTimelines(ofKind: PrototypeStorage.widgetKind) }
+        return allReadable
     }
 
     func renameDevice(id: String, name: String) async {

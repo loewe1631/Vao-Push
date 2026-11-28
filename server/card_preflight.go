@@ -12,11 +12,13 @@ import (
 )
 
 type publicationWarning struct {
-	Code    string `json:"code"`
-	Family  string `json:"family"`
-	Node    string `json:"node_id,omitempty"`
-	Message string `json:"message"`
-	English string `json:"message_en"`
+	Code           string `json:"code"`
+	Family         string `json:"family"`
+	Node           string `json:"node_id,omitempty"`
+	Message        string `json:"message"`
+	English        string `json:"message_en"`
+	Severity       string `json:"severity,omitempty"`
+	Representation int    `json:"client_schema,omitempty"`
 }
 type publicationLayout struct {
 	Family string `json:"family"`
@@ -65,7 +67,7 @@ func inspectPublication(design CardDesign, previous *CardDesign, state []byte) p
 			return
 		}
 		seen[key] = true
-		report.Warnings = append(report.Warnings, publicationWarning{code, family, node, zh, en})
+		report.Warnings = append(report.Warnings, publicationWarning{Code: code, Family: family, Node: node, Message: zh, English: en, Severity: "warning"})
 	}
 	var data map[string]any
 	_ = json.Unmarshal(state, &data)
@@ -179,8 +181,17 @@ func inspectPublication(design CardDesign, previous *CardDesign, state []byte) p
 			}
 		}
 	}
-	priority := func(code string) int {
-		switch code {
+	for _, risk := range cardLayoutRisks(design, state) {
+		report.Warnings = append(report.Warnings, risk)
+		if risk.Severity == "error" {
+			report.Ready = false
+		}
+	}
+	priority := func(warning publicationWarning) int {
+		if warning.Severity == "error" {
+			return -1
+		}
+		switch warning.Code {
 		case "node_identity", "binding_error", "no_data":
 			return 0
 		case "binding_changed", "invalid_numeric", "text_decimals":
@@ -189,7 +200,7 @@ func inspectPublication(design CardDesign, previous *CardDesign, state []byte) p
 			return 2
 		}
 	}
-	sort.SliceStable(report.Warnings, func(i, j int) bool { return priority(report.Warnings[i].Code) < priority(report.Warnings[j].Code) })
+	sort.SliceStable(report.Warnings, func(i, j int) bool { return priority(report.Warnings[i]) < priority(report.Warnings[j]) })
 	if len(report.Warnings) > 160 {
 		report.Omitted = len(report.Warnings) - 160
 		report.Warnings = report.Warnings[:160]

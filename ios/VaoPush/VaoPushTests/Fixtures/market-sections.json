@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "name": "行情与策略 · 评审样例",
+  "family": "large",
+  "theme": "system",
+  "layout": {
+    "type": "column",
+    "id": "root",
+    "children": [
+      {
+        "type": "list",
+        "id": "market_list",
+        "source": "items",
+        "limit": 2,
+        "hide_if_empty": true,
+        "row": {
+          "type": "text",
+          "id": "market_title",
+          "bind": "fields.market_title",
+          "visible_when": "fields.market_title"
+        }
+      },
+      {
+        "type": "column",
+        "id": "strategy_section",
+        "children": [
+          {
+            "type": "column",
+            "id": "analysis_section",
+            "visible_when": "fields.analysis",
+            "children": [
+              {
+                "type": "text",
+                "id": "analysis_label",
+                "text": "ANALYSIS"
+              },
+              {
+                "type": "text",
+                "id": "analysis_value",
+                "bind": "fields.analysis",
+                "hide_if_empty": true
+              }
+            ]
+          },
+          {
+            "type": "column",
+            "id": "trigger_section",
+            "visible_when": "fields.trigger",
+            "children": [
+              {
+                "type": "text",
+                "id": "trigger_label",
+                "text": "TRIGGER"
+              },
+              {
+                "type": "text",
+                "id": "trigger_value",
+                "bind": "fields.trigger",
+                "hide_if_empty": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "fallback": {
+    "layout": {
+      "type": "list",
+      "id": "market_list",
+      "source": "items",
+      "limit": 2,
+      "row": {
+        "type": "text",
+        "id": "market_title",
+        "bind": "fields.market_title"
+      }
+    }
+  }
+}

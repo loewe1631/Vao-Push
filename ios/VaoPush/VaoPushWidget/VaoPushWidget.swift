@@ -5,7 +5,7 @@ import VaoPushCore
 import os
 
 struct CardEntry: TimelineEntry {
-    let date: Date
+    var date: Date
     let card: CardConfiguration?
     let snapshot: StateSnapshot?
     let mode: CardDisplayMode
@@ -33,14 +33,15 @@ struct Provider: AppIntentTimelineProvider {
         await refresh(configuration)
         await registration
         let entry = load(configuration, family: context.family)
-        // Refresh at expiry to update the stale indicator; this is a request to iOS, not a deadline.
-        let expiry = entry.snapshot.flatMap { snapshot -> Date? in
-            guard let ttl = snapshot.state.validForSeconds,
-                  let source = ProtocolRules.date(snapshot.state.sourceUpdatedAt) else { return nil }
-            return source.addingTimeInterval(TimeInterval(ttl))
+        let schedule = CardTimelineSchedule(snapshot: entry.snapshot,
+            available: entry.card?.remote?.available != false && entry.error == nil, now: entry.date)
+        var entries = [entry]
+        if let date = schedule.staleEntryDate {
+            var stale = entry
+            stale.date = date
+            entries.append(stale)
         }
-        let refresh = max(expiry ?? .now.addingTimeInterval(900), .now.addingTimeInterval(60))
-        return Timeline(entries: [entry], policy: .after(refresh))
+        return Timeline(entries: entries, policy: .after(schedule.nextRefresh))
     }
 
     private func registerPushToken(_ configuration: ConfigurationAppIntent) async {
@@ -140,7 +141,8 @@ struct VaoPushWidgetEntryView: View {
                     compact: family == .systemSmall || family == .systemMedium,
                     expanded: family == .systemLarge || family == .systemExtraLarge,
                     sourceName: entry.sourceName, isDemo: entry.isDemo,
-                    fieldLimit: family == .systemSmall ? 2 : family == .systemMedium ? 4 : family == .systemLarge ? 12 : 20)
+                    fieldLimit: family == .systemSmall ? 2 : family == .systemMedium ? 4 : family == .systemLarge ? 12 : 20,
+                    displayDate: entry.date)
                 if card.remote == nil, card.template != .chart, let key = card.seriesKey,
                    let series = card.selectedSeries(in: snapshot.state)[key], !series.points.isEmpty {
                     Button(intent: SetCardModeIntent(cardID: ScopedCardID.encode(owner: entry.owner, cardID: card.id), family: String(family.rawValue),

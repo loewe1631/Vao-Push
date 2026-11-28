@@ -5,6 +5,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import CardCapabilitiesEditor from "./CardCapabilitiesEditor.vue";
 import SourceHistory from "./SourceHistory.vue";
 import CardPreview from "./CardPreview.vue";
+import { previewLayoutRisks, previewViewports, type PreviewFamily } from "./cardLayoutRisk";
 import CardTree from "./CardTree.vue";
 import CardAccess from "./CardAccess.vue";
 import CardDataInput from "./CardDataInput.vue";
@@ -461,16 +462,15 @@ const source = computed(() =>
 const node = computed(() =>
   allNodes(editingLayout.value).find((n) => n.id === selectedID.value),
 );
-const previewFamily = ref("medium");
+const previewFamily = ref<PreviewFamily>("medium");
 const previewAppearance = ref("system");
 const previewClient = ref("current");
 const previewNode = computed(() => {
   const fallback = design.value.fallback;
-  if (previewClient.value !== "current" && fallback)
-    return previewClient.value === "v1"
-      ? fallback.layout
-      : fallback.layouts?.[previewFamily.value] || fallback.layout;
-  return editingLayout.value;
+  if (previewClient.value === "v1") return fallback?.layout ?? design.value.layout;
+  if (previewClient.value === "v2" && fallback)
+    return fallback.layouts?.[previewFamily.value] ?? fallback.layout;
+  return design.value.layouts?.[previewFamily.value] ?? design.value.layout;
 });
 const editFamily = ref("default");
 const editingLayout = computed<Node>({
@@ -528,17 +528,41 @@ const previewState = computed(
   () => source.value?.state || neutralState(locale.value),
 );
 const isSample = computed(() => !source.value?.state);
-const canvas = ref<HTMLElement | null>(null),
-  overflowed = ref(false);
+const canvas = ref<HTMLElement | null>(null);
+const overflow = ref({ horizontal: false, vertical: false });
+const viewport = computed(() => previewViewports[previewFamily.value]);
+const previewRows = computed(() => previewFamily.value === "small" ? 1 : previewFamily.value === "medium" ? 3 : 12);
+const layoutRisk = computed(() => {
+  const ctx = document.createElement("canvas").getContext("2d");
+  return previewLayoutRisks(previewNode.value, previewState.value, previewFamily.value, locale.value, previewRows.value,
+    (text, size, weight) => {
+      if (!ctx) return 0;
+      ctx.font = `${({ bold: 700, semibold: 600, medium: 500 } as Record<string,number>)[weight] || 400} ${size}px -apple-system, sans-serif`;
+      return ctx.measureText(text).width;
+    }, previewClient.value !== "current");
+});
 watch(
-  [design, previewFamily, editFamily, previewState],
-  async () => {
-    await nextTick();
+  [canvas, previewNode, previewFamily, previewClient, previewAppearance, previewState, locale],
+  (_, __, onCleanup) => {
     const el = canvas.value;
-    overflowed.value = !!el && el.scrollHeight > el.clientHeight + 1;
+    if (!el) return;
+    const measure = () => {
+      overflow.value = {
+        horizontal: el.scrollWidth > el.clientWidth + 1,
+        vertical: el.scrollHeight > el.clientHeight + 1,
+      };
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    onCleanup(() => observer.disconnect());
   },
   { deep: true, flush: "post" },
 );
+function locateRisk(id: string) {
+  if (allNodes(editingLayout.value).some(node => node.id === id)) selectedID.value = id;
+}
 
 const dirty = computed(
   () => JSON.stringify(design.value) !== saved.value || codeDirty.value,
@@ -3054,7 +3078,7 @@ onUnmounted(() => {
               <label v-if="design.fallback"
                 >{{ tr("客户端兼容预览", "Client compatibility preview")
                 }}<select v-model="previewClient">
-                  <option value="current">App 1.2</option>
+                  <option value="current">App 1.2 / 1.3</option>
                   <option value="v2">App 1.1</option>
                   <option value="v1">App 1.0</option>
                 </select></label
@@ -3062,7 +3086,8 @@ onUnmounted(() => {
               <div class="preview-stage">
                 <div
                   ref="canvas"
-                  class="widget-canvas"
+                  class="widget-canvas size-reference"
+                  :style="{ width: (viewport.width + 2) + 'px', height: (viewport.height + 2) + 'px' }"
                   :class="[
                     previewFamily,
                     { dark: widgetTheme(design.theme) === 'dark' },
@@ -3072,16 +3097,10 @@ onUnmounted(() => {
                     :node="previewNode"
                     :legacy="previewClient !== 'current'"
                     :state="previewState"
-                    :rows="
-                      previewFamily === 'small'
-                        ? 1
-                        : previewFamily === 'medium'
-                          ? 3
-                          : 12
-                    "
+                    :rows="previewRows"
                     :selected="selectedID"
-                    editable
-                    @select="selectedID = $event"
+                    :editable="previewClient === 'current'"
+                    @select="locateRisk"
                   /><small class="data-stamp">{{
                     isSample
                       ? tr(
@@ -3095,13 +3114,22 @@ onUnmounted(() => {
                   }}</small>
                 </div>
               </div>
-              <p v-if="overflowed" class="banner error">
-                {{
-                  tr(
-                    "内容超过当前固定画布，请减少组件或调整字号；真机仍需验证。",
-                    "Content overflows this fixed canvas. Reduce content or font sizes; validate on a real device.",
-                  )
-                }}
+              <p v-if="overflow.horizontal || overflow.vertical" class="banner error" role="status">
+                {{ overflow.horizontal ? tr("预览横向超出画布。", "Preview exceeds the canvas width.") : "" }}
+                {{ overflow.vertical ? tr("预览纵向超出画布。", "Preview exceeds the canvas height.") : "" }}
+              </p>
+              <ul v-if="layoutRisk.length" class="muted">
+                <li v-for="risk in layoutRisk" :key="risk.id">
+                  <button v-if="previewClient === 'current' && allNodes(editingLayout).some(node => node.id === risk.id)"
+                    class="secondary" type="button" @click="locateRisk(risk.id)">{{ risk.id }}</button>
+                  <code v-else>{{ risk.id }}</code>
+                  {{ risk.reason === "sample"
+                    ? tr("缺少实值，请用最长内容检查固定宽度。", "No sample. Check the longest value in this fixed layout.")
+                    : tr("固有文字宽度可能超出，建议解除 flex: 0。", "Intrinsic text may exceed this viewport. Allow the container to wrap.") }}
+                </li>
+              </ul>
+              <p class="muted">{{ viewport.width }} × {{ viewport.height }} pt ·
+                {{ viewport.incident_reference ? tr("iPhone Air 事故参考", "iPhone Air incident reference") : tr("估算尺寸", "Estimated size") }}
               </p>
               <p class="muted">
                 {{
@@ -3172,7 +3200,9 @@ onUnmounted(() => {
           </li>
         </ul>
         <ul v-if="publication.warnings.length" class="publication-warnings">
-          <li v-for="(warning, index) in publication.warnings" :key="index">
+          <li v-for="(warning, index) in publication.warnings" :key="index"
+            :class="{ error: warning.severity === 'error' }">
+            <span v-if="warning.severity === 'error'">{{ tr("阻止发布", "Blocks publication") }} · </span>
             <strong
               >{{
                 warning.family === "default"
@@ -3314,6 +3344,14 @@ onUnmounted(() => {
   width: min(100%, 680px);
   height: 350px;
   min-height: 350px;
+}
+.widget-canvas.size-reference {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+}
+.widget-canvas.size-reference > :first-child {
+  flex: none;
 }
 .widget-canvas.dark {
   --card-chart-up: #40cbe0;

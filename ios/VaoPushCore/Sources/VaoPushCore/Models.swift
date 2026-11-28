@@ -129,9 +129,13 @@ public struct StateSnapshot: Codable, Equatable, Sendable {
         case revision, state
     }
 
+    public var expiresAt: Date? {
+        guard let ttl = state.validForSeconds, let source = ProtocolRules.date(state.sourceUpdatedAt) else { return nil }
+        return source.addingTimeInterval(TimeInterval(ttl))
+    }
+
     public func isExpired(at date: Date) -> Bool {
-        guard let ttl = state.validForSeconds, let source = ProtocolRules.date(state.sourceUpdatedAt) else { return false }
-        return date >= source.addingTimeInterval(TimeInterval(ttl))
+        expiresAt.map { date >= $0 } ?? false
     }
 }
 
@@ -195,5 +199,22 @@ public struct ArchivedMessage: Codable, Equatable, Identifiable, Sendable {
     public init(id: String, title: String, body: String, receivedAt: String, icon: String? = nil) {
         self.icon = icon
         self.id = id; self.title = title; self.body = body; self.receivedAt = receivedAt
+    }
+}
+
+/// The cached snapshot can supply its own stale entry without a network read.
+/// WidgetKit schedules both the displayed entry and the next provider request.
+public struct CardTimelineSchedule: Equatable, Sendable {
+    public let staleEntryDate: Date?
+    public let nextRefresh: Date
+
+    public init(snapshot: StateSnapshot?, available: Bool, now: Date) {
+        if available, let expiry = snapshot?.expiresAt, expiry > now {
+            staleEntryDate = expiry
+            nextRefresh = max(expiry, now.addingTimeInterval(60))
+        } else {
+            staleEntryDate = nil
+            nextRefresh = now.addingTimeInterval(900)
+        }
     }
 }

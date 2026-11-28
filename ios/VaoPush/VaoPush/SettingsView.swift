@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage(VaoL10n.preferenceKey, store: VaoL10n.preferences) private var language = "system"
     @State private var adding = false
+    @State private var widgetRefreshOutcome: WidgetRefreshOutcome?
     @State private var clearingSource: ContentSource?
     @Environment(\.openURL) private var openURL
 
@@ -67,8 +68,16 @@ struct SettingsView: View {
                                 LabeledContent(VaoL10n.text("本地消息"), value: VaoL10n.text("{0} 条", String(describing: model.messages.filter { $0.source.owner == source.owner }.count)))
                             }
                         }
-                        Button(VaoL10n.text("同步所有服务器")) {
-                            Task { await model.syncAll() }
+                        Button(VaoL10n.text("同步并请求刷新小组件")) {
+                            Task { widgetRefreshOutcome = await model.syncAndRequestWidgetRefresh() }
+                        }
+                        .disabled(model.widgetRefreshInProgress)
+                        .accessibilityIdentifier("sync-and-refresh-widgets")
+                        if model.widgetRefreshInProgress {
+                            ProgressView(VaoL10n.text("正在同步…"))
+                        } else if let widgetRefreshOutcome {
+                            Text(widgetRefreshOutcome.message).font(.footnote)
+                                .accessibilityIdentifier("widget-refresh-result")
                         }
                         Text(VaoL10n.text("显示最近同步的内容。App 在前台时自动检查已连接服务器；失败时保留上次内容。"))
                             .font(.footnote).foregroundStyle(.secondary)

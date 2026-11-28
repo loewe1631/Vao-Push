@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/jackc/pgx/v5"
 	"net/http"
 	"strconv"
@@ -129,7 +130,7 @@ func (a *App) publishCard(w http.ResponseWriter, r *http.Request) error {
 	var draft, revision int64
 	var hasData bool
 	var currentState, published []byte
-	e = tx.QueryRow(ctx, `SELECT t.draft,t.draft_revision,t.revision,s.state IS NOT NULL,s.state,t.published FROM card_templates t JOIN card_sources c ON c.id=t.source_id JOIN streams s ON s.id=c.stream_id WHERE t.id=$1 AND t.user_id=$2 FOR UPDATE OF t`, r.PathValue("id"), p.User).Scan(&raw, &draft, &revision, &hasData, &currentState, &published)
+	e = tx.QueryRow(ctx, `SELECT t.draft,t.draft_revision,t.revision,s.state IS NOT NULL,s.state,t.published FROM card_templates t JOIN card_sources c ON c.id=t.source_id JOIN streams s ON s.id=c.stream_id WHERE t.id=$1 AND t.user_id=$2 FOR UPDATE OF t FOR SHARE OF s`, r.PathValue("id"), p.User).Scan(&raw, &draft, &revision, &hasData, &currentState, &published)
 	if e == pgx.ErrNoRows {
 		return notfound()
 	}
@@ -152,6 +153,11 @@ func (a *App) publishCard(w http.ResponseWriter, r *http.Request) error {
 	if design.Version >= 2 {
 		if e = validateDesignBindings(design, currentState); e != nil {
 			return e
+		}
+	}
+	for _, risk := range cardLayoutRisks(design, currentState) {
+		if risk.Severity == "error" {
+			return bad(risk.Code, fmt.Sprintf("%s / v%d / %s: %s", risk.Family, risk.Representation, risk.Node, risk.Message))
 		}
 	}
 	revision++

@@ -108,7 +108,7 @@ const style = computed(() => ({
 }));
 const series = computed(
   () =>
-    (p.item?.series || p.state?.series || {})[
+    ((p.item ? p.item.series : p.state?.series) || {})[
       (p.node.bind || "").split(".")[1] || ""
     ],
 );

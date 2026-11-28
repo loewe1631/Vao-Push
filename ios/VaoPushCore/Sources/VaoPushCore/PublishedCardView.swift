@@ -6,23 +6,42 @@ struct PublishedCardView: View {
     let state: StateSnapshot
     let rowLimit: Int
     let family: String
+    var displayDate: Date? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             if remote.available {
                 CardNodeView(node: remote.design.layout(for: family), state: state.state, item: nil, adjustments: remote.adjustments.nodes(for: family, design: remote.design), rowLimit: rowLimit)
                 Spacer(minLength: 0)
-                HStack(spacing: 4) {
-                    Text(state.isExpired(at: .now) ? VaoL10n.text("已过期 ·") : VaoL10n.text("更新"))
-                    if let date = ProtocolRules.date(state.state.sourceUpdatedAt) { Text(date, style: .time) }
-                }.font(.system(size: 10)).foregroundStyle(state.isExpired(at: .now) ? Color.orange : Color.secondary)
-                if let issue = remote.issue { Text(VaoL10n.text(issue)).font(.caption2).foregroundStyle(.orange).lineLimit(2) }
+                CardSourceTime(snapshot: state, at: displayDate ?? .now)
+                    .layoutPriority(2)
+                if let issue = remote.issue { Text(VaoL10n.text(issue)).font(.caption2).foregroundStyle(.orange).lineLimit(1) }
             } else {
                 Label(VaoL10n.text("卡片订阅不可用"), systemImage: "link.badge.plus").font(.headline)
                 Text(VaoL10n.text(remote.issue ?? "请在App检查订阅或重新导入。")).font(.caption).foregroundStyle(.secondary)
             }
-        }.accessibilityElement(children: .contain)
+        }.clipped().accessibilityElement(children: .contain)
     }
 }
+struct CardSourceTime: View {
+    let snapshot: StateSnapshot
+    let at: Date
+
+    var body: some View {
+        let expired = snapshot.isExpired(at: at)
+        HStack(spacing: 4) {
+            if expired { Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true) }
+            Text(expired ? VaoL10n.text("已过期 ·") : VaoL10n.text("更新"))
+            if let date = ProtocolRules.date(snapshot.state.sourceUpdatedAt) { Text(date, style: .time) }
+        }
+        .font(.system(size: 11, weight: expired ? .semibold : .regular))
+        .foregroundStyle(expired ? Color.orange : Color.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(expired ? "card-source-expired" : "card-source-time")
+    }
+}
+
 private struct CardNodeView: View {
     @Environment(\.colorScheme) private var scheme
     let node: CardNode
@@ -31,7 +50,13 @@ private struct CardNodeView: View {
     let adjustments: [String: NodeAdjustment]
     let rowLimit: Int
     private var adjustment: NodeAdjustment { adjustments[node.id] ?? NodeAdjustment() }
-    private var alignment: Alignment { node.alignment == "trailing" ? .trailing : node.alignment == "center" ? .center : .leading }
+    private var anchor: UnitPoint { node.alignment == "trailing" ? .trailing : node.alignment == "center" ? .center : .leading }
+    private var role: CardColumnRole {
+        if node.type == "chart" || node.type == "sparkline" { return .trend }
+        if ["badge", "icon", "number"].contains(node.type) { return .compact }
+        if node.type == "text", node.flex == 0, value.count <= 24 { return .compact }
+        return .primary
+    }
     private var horizontal: HorizontalAlignment { node.alignment == "trailing" ? .trailing : node.alignment == "center" ? .center : .leading }
     private var key: String { node.bind?.split(separator: ".").last.map(String.init) ?? "" }
     private var field: DataField? { (item?.fields ?? state.fields ?? [:])[key] }
@@ -78,26 +103,30 @@ private struct CardNodeView: View {
     }
     var body: some View {
         if node.visible(in: state, item: item, adjustments: adjustments) {
-            content.font(.system(size: CGFloat(adjustment.fontSize ?? node.fontSize ?? (node.type == "text" ? 13 : 16)), weight: node.weight == "bold" ? .bold : node.weight == "semibold" ? .semibold : node.weight == "medium" ? .medium : .regular))
+            CardNodeBounds(alignment: anchor) {
+                content.font(.system(size: CGFloat(adjustment.fontSize ?? node.fontSize ?? (node.type == "text" ? 13 : 16)), weight: node.weight == "bold" ? .bold : node.weight == "semibold" ? .semibold : node.weight == "medium" ? .medium : .regular))
                 .foregroundStyle(foreground)
                 .padding(CGFloat(node.padding ?? 0))
                 .background(node.type == "badge" ? .clear : background, in: RoundedRectangle(cornerRadius: CGFloat(node.radius ?? 0)))
                 .overlay { if let border = node.border { RoundedRectangle(cornerRadius: CGFloat(node.radius ?? 0)).strokeBorder(color(border.colors?.value(dark: scheme == .dark) ?? border.color ?? "secondary"), lineWidth: CGFloat(border.width)) } }
-                .fixedSize(horizontal: node.flex == 0 || node.type == "badge", vertical: false)
-                .frame(maxWidth: node.flex == 0 || node.type == "badge" ? nil : .infinity, alignment: alignment).layoutPriority(Double(node.flex ?? 1))
+            }
+            .clipped()
+            .layoutValue(key: CardColumnRoleKey.self, value: role)
+            .layoutValue(key: CardColumnAlignmentKey.self, value: anchor)
+            .layoutPriority(Double(node.flex ?? 1))
         }
     }
     private func child(_ child: CardNode, item: DataItem? = nil) -> CardNodeView { CardNodeView(node: child, state: state, item: item ?? self.item, adjustments: adjustments, rowLimit: rowLimit) }
     private var content: AnyView {
         switch node.type {
-        case "row": return AnyView(HStack(alignment: .center, spacing: CGFloat(node.spacing ?? 8)) { ForEach(node.visibleChildren(in: state, item: item, adjustments: adjustments)) { child($0) } })
+        case "row": return AnyView(CardBoundedRow(spacing: CGFloat(node.spacing ?? 8)) { ForEach(node.visibleChildren(in: state, item: item, adjustments: adjustments)) { child($0) } })
         case "column": return AnyView(VStack(alignment: horizontal, spacing: CGFloat(node.spacing ?? 5)) { ForEach(node.visibleChildren(in: state, item: item, adjustments: adjustments)) { child($0) } })
         case "grid":
             let children = node.visibleChildren(in: state, item: item, adjustments: adjustments), columns = max(1, min(node.columns ?? 2, 4))
             let rows = (children.count + columns - 1) / columns
             return AnyView(VStack(spacing: CGFloat(node.spacing ?? 8)) {
                 ForEach(0..<rows, id: \.self) { row in
-                    HStack(spacing: CGFloat(node.spacing ?? 8)) {
+                    CardBoundedRow(spacing: CGFloat(node.spacing ?? 8)) {
                         ForEach(Array(children.dropFirst(row * columns).prefix(columns))) { child($0) }
                         if children.count - row * columns < columns {
                             ForEach(0..<(columns - (children.count - row * columns)), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
@@ -119,7 +148,7 @@ private struct CardNodeView: View {
             if let series = node.series(in: state, item: item) { return AnyView(CardSparklineView(series: series, node: node, tint: foreground).frame(height: CGFloat(node.height ?? 32))) }
             return AnyView(EmptyView())
         case "chart":
-            if let series = (item?.series ?? state.series ?? [:])[key] { return AnyView(PrototypeSeriesView(series: series).frame(minHeight: 40, maxHeight: 140)) }
+            if let series = node.series(in: state, item: item) { return AnyView(PrototypeSeriesView(series: series).frame(minHeight: 40, maxHeight: 140)) }
             return AnyView(Text(VaoL10n.text("暂无历史数据")).foregroundStyle(.secondary))
         default:
             let label = adjustment.label ?? node.label
@@ -129,7 +158,10 @@ private struct CardNodeView: View {
                     Text(value).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 7).padding(.vertical, 5)
                         .foregroundStyle(foreground)
                         .background(background, in: RoundedRectangle(cornerRadius: CGFloat(node.radius ?? 5)))
-                } else { Text(value).monospacedDigit().lineLimit(2).minimumScaleFactor(0.6) }
+                } else {
+                    Text(value).monospacedDigit().lineLimit(2).truncationMode(.tail)
+                        .minimumScaleFactor(node.type == "number" ? 0.65 : 0.85)
+                }
             })
         }
     }

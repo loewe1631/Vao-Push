@@ -71,18 +71,19 @@ public struct PrototypeCardView: View {
     let sourceName: String
     let isDemo: Bool
     let fieldLimit: Int?
+    let displayDate: Date?
     @Environment(\.colorScheme) private var colorScheme
 
     public init(card: CardConfiguration, snapshot: StateSnapshot, mode: CardDisplayMode = .summary,
-                compact: Bool = false, expanded: Bool = false, sourceName: String = VaoL10n.text("示例"), isDemo: Bool = true, fieldLimit: Int? = nil) {
+                compact: Bool = false, expanded: Bool = false, sourceName: String = VaoL10n.text("示例"), isDemo: Bool = true, fieldLimit: Int? = nil, displayDate: Date? = nil) {
         self.card = card; self.snapshot = snapshot; self.mode = mode
         self.compact = compact; self.expanded = expanded
-        self.sourceName = sourceName; self.isDemo = isDemo; self.fieldLimit = fieldLimit
+        self.sourceName = sourceName; self.isDemo = isDemo; self.fieldLimit = fieldLimit; self.displayDate = displayDate
     }
 
     public var body: some View {
         if let remote = card.remote {
-            PublishedCardView(remote: remote, state: snapshot, rowLimit: fieldLimit == 2 ? 1 : compact ? 3 : expanded ? 12 : 6, family: fieldLimit == 2 ? "small" : compact ? "medium" : fieldLimit == 20 ? "extraLarge" : expanded ? "large" : "medium")
+            PublishedCardView(remote: remote, state: snapshot, rowLimit: fieldLimit == 2 ? 1 : compact ? 3 : expanded ? 12 : 6, family: fieldLimit == 2 ? "small" : compact ? "medium" : fieldLimit == 20 ? "extraLarge" : expanded ? "large" : "medium", displayDate: displayDate)
                 .environment(\.colorScheme, card.theme == .dark ? .dark : card.theme == .light ? .light : colorScheme)
         } else {
         VStack(alignment: .leading, spacing: compact ? 7 : 10) {
@@ -125,12 +126,9 @@ public struct PrototypeCardView: View {
                 if isDemo {
                     Text(VaoL10n.text("示例数值 · 非实时数据"))
                 } else {
-                    HStack(spacing: 4) {
-                        Text(snapshot.isExpired(at: .now) ? VaoL10n.text("已过期 · 来源") : VaoL10n.text("来源"))
-                        if let date = ProtocolRules.date(snapshot.state.sourceUpdatedAt) { Text(date, style: .time) }
-                    }
+                    CardSourceTime(snapshot: snapshot, at: displayDate ?? .now)
                 }
-            }.font(.caption2).foregroundStyle(!isDemo && snapshot.isExpired(at: .now) ? Color.orange : Color.secondary)
+            }.font(.caption2).foregroundStyle(.secondary).layoutPriority(2)
         }
         .environment(\.colorScheme, card.theme == .dark ? .dark : card.theme == .light ? .light : colorScheme)
         .accessibilityElement(children: .contain)

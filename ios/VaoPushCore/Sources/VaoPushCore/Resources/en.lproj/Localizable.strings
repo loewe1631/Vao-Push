@@ -389,3 +389,9 @@
 "关于" = "About";
 "官网" = "Website";
 "了解部署服务端以及更多详情，请访问官网和 GitHub。" = "Visit our website and GitHub for server deployment instructions and more information.";
+
+"同步并请求刷新小组件" = "Sync and Request Widget Refresh";
+"正在同步…" = "Syncing…";
+"无法读取本地数据，请解锁后重试。" = "Local data is unavailable. Unlock your device and try again.";
+"没有启用的服务器。已请求系统刷新现有小组件。" = "No servers are enabled. A refresh was requested for existing widgets.";
+"服务器同步完成 {0}/{1}。未完成的连接保留本机缓存。已请求系统刷新小组件。" = "Servers synced: {0}/{1}. Other connections retain cached data. A widget refresh was requested.";

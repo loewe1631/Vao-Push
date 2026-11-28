@@ -9,6 +9,26 @@ final class VaoPushUITests: XCTestCase {
         XCTFail("Missing button: \(labels.joined(separator: ", "))")
     }
 
+    @MainActor func testRequestWidgetRefreshShowsResult() {
+        let app = XCUIApplication()
+        app.launch()
+        tap(app, ["设置", "Settings"], timeout: 20)
+        let sync = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "数据与同步", "Data and Sync")).firstMatch
+        XCTAssertTrue(sync.waitForExistence(timeout: 15))
+        sync.tap()
+        let refresh = app.buttons["sync-and-refresh-widgets"]
+        for _ in 0..<6 where !refresh.isHittable { app.swipeUp() }
+        XCTAssertTrue(refresh.isHittable)
+        refresh.tap()
+        let result = app.staticTexts["widget-refresh-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 50))
+        XCTAssertTrue(result.label.contains("已请求系统刷新") || result.label.contains("refresh was requested"))
+        let evidence = XCTAttachment(screenshot: app.screenshot())
+        evidence.name = "Widget Refresh Result"
+        evidence.lifetime = .keepAlways
+        add(evidence)
+    }
+
     @MainActor func testUnreachableServerOffersLocalRemoval() throws {
         guard let name = ProcessInfo.processInfo.environment["VAO_UI_REMOVE_OLD_SERVER_NAME"] else {
             throw XCTSkip("Explicit disposable or retired connection name required")

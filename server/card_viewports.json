@@ -1,0 +1,6 @@
+{
+  "small":      { "width": 134, "height": 134, "source": "preview estimate", "incident_reference": false },
+  "medium":     { "width": 314, "height": 134, "source": "preview estimate", "incident_reference": false },
+  "large":      { "width": 314, "height": 330, "source": "iPhone Air incident archive", "incident_reference": true },
+  "extraLarge": { "width": 646, "height": 330, "source": "preview estimate", "incident_reference": false }
+}

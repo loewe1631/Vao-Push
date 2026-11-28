@@ -76,7 +76,7 @@ extension CardNode {
     }
     var hasV3: Bool { self != stripped }
     public func field(in state: WidgetState, item: DataItem?) -> DataField? { (item?.fields ?? state.fields ?? [:])[bind?.split(separator: ".").last.map(String.init) ?? ""] }
-    public func series(in state: WidgetState, item: DataItem?) -> DataSeries? { (item?.series ?? state.series ?? [:])[bind?.split(separator: ".").last.map(String.init) ?? ""] }
+    public func series(in state: WidgetState, item: DataItem?) -> DataSeries? { ((item == nil ? state.series : item?.series) ?? [:])[bind?.split(separator: ".").last.map(String.init) ?? ""] }
     public static func nonempty(_ value: FieldValue?) -> Bool {
         switch value { case .text(let s): return !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .boolean: return true

@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "source_updated_at": "2026-11-28T01:03:00Z",
+  "valid_for_seconds": 3600,
+  "fields": {
+    "updated": {
+      "type": "text",
+      "value": "01:03"
+    },
+    "signal_action": {
+      "type": "text",
+      "value": "WAIT · 观望"
+    },
+    "signal_note": {
+      "type": "text",
+      "value": "合成信号"
+    },
+    "analysis": {
+      "type": "text",
+      "value": "价格重回观察区间成交量仍低于均值等待有效突破后再核对走势并确认风险控制"
+    },
+    "trigger": {
+      "type": "text",
+      "value": null
+    }
+  },
+  "items": [
+    {
+      "item_id": "BTC",
+      "fields": {
+        "title": {
+          "type": "text",
+          "value": "BTCUSDT"
+        },
+        "market_title": {
+          "type": "text",
+          "value": "BTCUSDT"
+        },
+        "value": {
+          "type": "text",
+          "value": "100.00–105.00"
+        },
+        "change": {
+          "type": "percent",
+          "value": "-2.15"
+        }
+      },
+      "series": {
+        "price": {
+          "type": "line",
+          "interval_seconds": 60,
+          "points": [
+            {
+              "t": "2026-11-28T01:00:00Z",
+              "value": "100"
+            },
+            {
+              "t": "2026-11-28T01:01:00Z",
+              "value": "101"
+            },
+            {
+              "t": "2026-11-28T01:02:00Z",
+              "value": "102"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "item_id": "ETH",
+      "fields": {
+        "title": {
+          "type": "text",
+          "value": "ETHUSDT"
+        },
+        "market_title": {
+          "type": "text",
+          "value": "ETHUSDT"
+        },
+        "value": {
+          "type": "text",
+          "value": "100.00–105.00"
+        },
+        "change": {
+          "type": "percent",
+          "value": "-2.15"
+        }
+      },
+      "series": {
+        "price": {
+          "type": "line",
+          "interval_seconds": 60,
+          "points": [
+            {
+              "t": "2026-11-28T01:00:00Z",
+              "value": "100"
+            },
+            {
+              "t": "2026-11-28T01:01:00Z",
+              "value": "101"
+            },
+            {
+              "t": "2026-11-28T01:02:00Z",
+              "value": "102"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "item_id": "ANALYSIS",
+      "fields": {
+        "title": {
+          "type": "text",
+          "value": "ANALYSIS"
+        },
+        "value": {
+          "type": "text",
+          "value": "价格重回观察区间成交量仍低于均值等待有效突破后再核对走势并确认风险控制"
+        },
+        "change": {
+          "type": "percent",
+          "value": null
+        }
+      }
+    },
+    {
+      "item_id": "TRIGGER",
+      "fields": {
+        "title": {
+          "type": "text",
+          "value": "TRIGGER"
+        },
+        "value": {
+          "type": "text",
+          "value": "价格重回观察区间成交量仍低于均值等待有效突破后再核对走势并确认风险控制"
+        },
+        "change": {
+          "type": "percent",
+          "value": null
+        }
+      }
+    }
+  ]
+}

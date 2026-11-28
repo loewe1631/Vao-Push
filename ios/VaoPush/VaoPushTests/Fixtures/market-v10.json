@@ -1,0 +1,485 @@
+{
+  "fallback": {
+    "layout": {
+      "children": [
+        {
+          "children": [
+            {
+              "color": "primary",
+              "font_size": 12,
+              "id": "market_title",
+              "text": "MARKET · BRIEF",
+              "type": "text",
+              "weight": "bold"
+            },
+            {
+              "bind": "fields.updated",
+              "color": "secondary",
+              "font_size": 10,
+              "id": "market_updated",
+              "type": "text"
+            }
+          ],
+          "id": "market_header",
+          "spacing": 8,
+          "type": "row"
+        },
+        {
+          "children": [
+            {
+              "bind": "fields.signal_action",
+              "color": "accent",
+              "flex": 0,
+              "font_size": 13,
+              "id": "signal_tag",
+              "type": "text",
+              "weight": "bold"
+            },
+            {
+              "bind": "fields.signal_note",
+              "color": "secondary",
+              "font_size": 11,
+              "id": "signal_desc",
+              "type": "text"
+            }
+          ],
+          "id": "market_signal_box",
+          "spacing": 8,
+          "type": "row"
+        },
+        {
+          "id": "market_divider",
+          "type": "divider"
+        },
+        {
+          "id": "market_items",
+          "limit": 5,
+          "row": {
+            "children": [
+              {
+                "bind": "fields.title",
+                "color": "primary",
+                "flex": 0,
+                "font_size": 13,
+                "id": "row_title",
+                "type": "text",
+                "weight": "semibold"
+              },
+              {
+                "bind": "fields.change",
+                "color_rule": "signed",
+                "decimals": 2,
+                "flex": 0,
+                "font_size": 12,
+                "format": "percent",
+                "id": "row_change",
+                "type": "text",
+                "weight": "semibold"
+              },
+              {
+                "bind": "fields.value",
+                "color": "secondary",
+                "flex": 4,
+                "font_size": 11,
+                "id": "row_value",
+                "type": "text"
+              }
+            ],
+            "id": "market_row",
+            "spacing": 6,
+            "type": "row"
+          },
+          "source": "items",
+          "spacing": 4,
+          "type": "list"
+        }
+      ],
+      "id": "market_root",
+      "padding": 6,
+      "spacing": 5,
+      "type": "column"
+    }
+  },
+  "family": "large",
+  "layout": {
+    "children": [
+      {
+        "children": [
+          {
+            "icon_size": 14,
+            "id": "market_icon",
+            "symbol": "sf:chart.line.uptrend.xyaxis",
+            "type": "icon"
+          },
+          {
+            "color": "primary",
+            "font_size": 14,
+            "id": "market_title",
+            "text": "MARKET · BRIEF",
+            "type": "text",
+            "weight": "bold"
+          },
+          {
+            "bind": "fields.updated",
+            "color": "secondary",
+            "font_size": 11,
+            "id": "market_updated",
+            "type": "text"
+          }
+        ],
+        "id": "market_header",
+        "spacing": 8,
+        "type": "row"
+      },
+      {
+        "children": [
+          {
+            "bind": "fields.signal_action",
+            "font_size": 13,
+            "id": "signal_tag",
+            "states": {
+              "FLAT · 空仓等待": {
+                "background": "#8E8E93",
+                "color": "#FFFFFF"
+              },
+              "LONG · 逢低多": {
+                "background": "#16A667",
+                "color": "#FFFFFF"
+              },
+              "REDUCE · 减仓防守": {
+                "background": "#C25E00",
+                "color": "#FFFFFF"
+              },
+              "SHORT · 反弹空": {
+                "background": "#D0342C",
+                "color": "#FFFFFF"
+              },
+              "WAIT · 观望": {
+                "background": "#A28400",
+                "color": "#FFFFFF"
+              }
+            },
+            "type": "badge",
+            "unknown_state": {
+              "background": "#8E8E93",
+              "color": "#FFFFFF"
+            },
+            "weight": "bold"
+          },
+          {
+            "bind": "fields.signal_note",
+            "color": "secondary",
+            "font_size": 13,
+            "id": "signal_desc",
+            "type": "text"
+          }
+        ],
+        "id": "market_signal_box",
+        "spacing": 8,
+        "type": "row"
+      },
+      {
+        "id": "market_divider",
+        "type": "divider"
+      },
+      {
+        "id": "market_items",
+        "limit": 4,
+        "row": {
+          "children": [
+            {
+              "children": [
+                {
+                  "bind": "fields.title",
+                  "color": "primary",
+                  "font_size": 16,
+                  "id": "row_title",
+                  "type": "text",
+                  "weight": "bold"
+                },
+                {
+                  "bind": "fields.value",
+                  "color": "primary",
+                  "font_size": 13,
+                  "id": "row_value",
+                  "type": "text"
+                }
+              ],
+              "flex": 0,
+              "id": "row_left",
+              "spacing": 3,
+              "type": "column"
+            },
+            {
+              "bind": "series.price",
+              "chart_style": "line",
+              "color_rule": "signed",
+              "flex": 4,
+              "height": 28,
+              "id": "row_spark",
+              "min_points": 2,
+              "type": "sparkline"
+            },
+            {
+              "bind": "fields.change",
+              "color_rule": "signed",
+              "decimals": 2,
+              "flex": 0,
+              "font_size": 14,
+              "format": "percent",
+              "hide_if_empty": true,
+              "id": "row_change",
+              "type": "text",
+              "weight": "bold"
+            }
+          ],
+          "id": "market_row",
+          "spacing": 8,
+          "type": "row"
+        },
+        "source": "items",
+        "spacing": 12,
+        "type": "list"
+      }
+    ],
+    "id": "market_root",
+    "padding": 12,
+    "spacing": 10,
+    "type": "column"
+  },
+  "layouts": {
+    "medium": {
+      "children": [
+        {
+          "children": [
+            {
+              "color": "primary",
+              "flex": 0,
+              "font_size": 13,
+              "id": "market_m_title",
+              "text": "MARKET · BRIEF",
+              "type": "text",
+              "weight": "bold"
+            },
+            {
+              "bind": "fields.updated",
+              "color": "secondary",
+              "flex": 4,
+              "font_size": 11,
+              "id": "market_m_updated",
+              "type": "text"
+            }
+          ],
+          "id": "market_m_head",
+          "spacing": 6,
+          "type": "row"
+        },
+        {
+          "children": [
+            {
+              "bind": "fields.signal_action",
+              "font_size": 12,
+              "id": "market_m_signal_tag",
+              "states": {
+                "FLAT · 空仓等待": {
+                  "background": "#8E8E93",
+                  "color": "#FFFFFF"
+                },
+                "LONG · 逢低多": {
+                  "background": "#16A667",
+                  "color": "#FFFFFF"
+                },
+                "REDUCE · 减仓防守": {
+                  "background": "#C25E00",
+                  "color": "#FFFFFF"
+                },
+                "SHORT · 反弹空": {
+                  "background": "#D0342C",
+                  "color": "#FFFFFF"
+                },
+                "WAIT · 观望": {
+                  "background": "#A28400",
+                  "color": "#FFFFFF"
+                }
+              },
+              "type": "badge",
+              "unknown_state": {
+                "background": "#8E8E93",
+                "color": "#FFFFFF"
+              },
+              "weight": "bold"
+            },
+            {
+              "bind": "fields.signal_note",
+              "color": "secondary",
+              "font_size": 12,
+              "id": "market_m_signal_desc",
+              "type": "text"
+            }
+          ],
+          "id": "market_m_signal_box",
+          "spacing": 8,
+          "type": "row"
+        },
+        {
+          "id": "market_m_list",
+          "limit": 3,
+          "row": {
+            "children": [
+              {
+                "bind": "fields.title",
+                "color": "primary",
+                "flex": 0,
+                "font_size": 15,
+                "id": "market_m_sym",
+                "type": "text",
+                "weight": "bold"
+              },
+              {
+                "bind": "fields.change",
+                "color_rule": "signed",
+                "decimals": 2,
+                "flex": 0,
+                "font_size": 13,
+                "format": "percent",
+                "hide_if_empty": true,
+                "id": "market_m_change",
+                "type": "text",
+                "weight": "bold"
+              },
+              {
+                "bind": "fields.value",
+                "color": "primary",
+                "flex": 4,
+                "font_size": 12,
+                "id": "market_m_val",
+                "type": "text"
+              }
+            ],
+            "id": "market_m_row",
+            "spacing": 6,
+            "type": "row"
+          },
+          "source": "items",
+          "spacing": 8,
+          "type": "list"
+        }
+      ],
+      "id": "market_m_root",
+      "padding": 8,
+      "spacing": 8,
+      "type": "column"
+    },
+    "small": {
+      "children": [
+        {
+          "children": [
+            {
+              "color": "primary",
+              "flex": 0,
+              "font_size": 11,
+              "id": "market_s_title",
+              "text": "📈 MARKET",
+              "type": "text",
+              "weight": "semibold"
+            },
+            {
+              "bind": "fields.updated",
+              "color": "secondary",
+              "flex": 4,
+              "font_size": 10,
+              "id": "market_s_updated",
+              "type": "text"
+            }
+          ],
+          "id": "market_s_head",
+          "spacing": 4,
+          "type": "row"
+        },
+        {
+          "bind": "fields.signal_action",
+          "font_size": 11,
+          "id": "market_s_signal",
+          "states": {
+            "FLAT · 空仓等待": {
+              "background": "#8E8E93",
+              "color": "#FFFFFF"
+            },
+            "LONG · 逢低多": {
+              "background": "#16A667",
+              "color": "#FFFFFF"
+            },
+            "REDUCE · 减仓防守": {
+              "background": "#C25E00",
+              "color": "#FFFFFF"
+            },
+            "SHORT · 反弹空": {
+              "background": "#D0342C",
+              "color": "#FFFFFF"
+            },
+            "WAIT · 观望": {
+              "background": "#A28400",
+              "color": "#FFFFFF"
+            }
+          },
+          "type": "badge",
+          "unknown_state": {
+            "background": "#8E8E93",
+            "color": "#FFFFFF"
+          },
+          "weight": "bold"
+        },
+        {
+          "id": "market_s_list",
+          "limit": 1,
+          "row": {
+            "children": [
+              {
+                "bind": "fields.title",
+                "color": "primary",
+                "flex": 0,
+                "font_size": 10,
+                "id": "market_s_sym",
+                "type": "text",
+                "weight": "semibold"
+              },
+              {
+                "bind": "fields.change",
+                "color_rule": "signed",
+                "decimals": 2,
+                "flex": 0,
+                "font_size": 10,
+                "format": "percent",
+                "hide_if_empty": true,
+                "id": "market_s_change",
+                "type": "text",
+                "weight": "semibold"
+              },
+              {
+                "bind": "fields.value",
+                "color": "secondary",
+                "flex": 4,
+                "font_size": 10,
+                "id": "market_s_val",
+                "type": "text"
+              }
+            ],
+            "id": "market_s_row",
+            "spacing": 4,
+            "type": "row"
+          },
+          "source": "items",
+          "spacing": 3,
+          "type": "list"
+        }
+      ],
+      "id": "market_s_root",
+      "padding": 2,
+      "spacing": 5,
+      "type": "column"
+    }
+  },
+  "name": "Synthetic Market v10",
+  "schema_version": 3,
+  "theme": "system"
+}
