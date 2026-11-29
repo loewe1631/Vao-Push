@@ -1,11 +1,11 @@
 # Vao Push 安装与升级 / Installation and Upgrades
 
-服务端1.2.0提供Linux amd64、arm64预构建包，使用Python 3、systemd和Docker，不要求安装Go或Node。
+服务端 1.3.0 提供Linux amd64、arm64预构建包，使用Python 3、systemd和Docker，不要求安装Go或Node。
 
 ## 首次安装 / New installation
 
 ```sh
-curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.2.0/install.sh -o vao-push-install.sh
+curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.3.0/install.sh -o vao-push-install.sh
 sudo bash vao-push-install.sh
 ```
 
@@ -16,7 +16,7 @@ Official packages configure the product's production APNs identity and signed We
 ## 已安装用户：无需重装 / Existing users: no reinstall
 
 ```sh
-curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.2.0/install.sh -o vao-push-install.sh
+curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.3.0/install.sh -o vao-push-install.sh
 sudo bash vao-push-install.sh --upgrade --prefix /opt/vao-push
 ```
 
@@ -47,7 +47,7 @@ Program rollback is not database rollback. Backups contain secrets. Protect them
 
 ## 客户端兼容与推送身份
 
-服务端1.2.0保留App 1.0.0 / 1.1.0的已有功能；新卡片能力需App 1.2.0。手机App通过App Store更新，Web不会代替商店安装手机软件。
+服务端 1.3.0 保留 App 1.0 / 1.1 的已有功能和 App 1.2 的 v3 卡片。手机App通过App Store更新，Web不会代替商店安装手机软件。
 
 官方预构建安装包附带本产品专用Production APNs身份，普通用户无需填写苹果Key ID、Team ID或私钥。源码不包含该私钥；已有人工配置在升级时保留，不因普通升级轮换。
 

@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 1.3.0 — 2026-11-29
+
+- Web 工作台按尺寸和客户端布局提示溢出风险，服务端发布前拦截已知的严重越界。保留原发布版本，草稿可继续修正。
+- App 限制卡片内容宽度，优化长策略文字、徽标和数值同排时的显示。
+- 小组件显示过期状态和来源时间，可从 App 设置或快捷指令先同步数据，再请求系统刷新。
+- 服务端延续卡片 v3、v2 / v1 兼容布局和快照 v1。原地升级保留绑定、卡片和历史。
+
+Card Studio reports overflow risks and blocks known severe overflow before publishing. The app bounds card content, shows stale data and adds a manual sync and refresh request in Settings and Shortcuts. Existing client representations and subscription data remain supported.
+
 ## 1.2.0 — 2026-11-09
 
 - Fix card preview theme mismatches and compressed badge text.

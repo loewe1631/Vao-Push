@@ -4,7 +4,10 @@
 
 Vao Push 是免费、开源、支持自建部署的消息推送与桌面数据卡片系统。在自己的服务器部署服务端，在 iOS / iPadOS App 中连接后，即可通过 HTTP、脚本、业务系统或 Web 控制台发送消息和更新数据。
 
-## 服务端 1.2.0
+## 服务端 1.3.0
+
+- **卡片溢出检查**：工作台按尺寸和旧端布局提示风险，发布时拦截已知的严重越界。草稿可继续编辑。
+- **新版 App**：限制卡片内容宽度，显示过期状态，并可从设置或快捷指令同步后请求刷新小组件。
 
 - **更完整的原生卡片**：支持条件显示、明暗色对、状态文字与颜色映射、系统／HTTPS 图标、迷你趋势与条形图，以及边框、数字前后缀。
 - **按源历史积累**：手动开启有限的历史序列，保留真实采样间隔与缺口，可过滤无效业务状态。
@@ -16,14 +19,14 @@ Vao Push 是免费、开源、支持自建部署的消息推送与桌面数据�
 - **Web 系统更新**：标准安装和原地升级自动配置签名更新源及独立执行器；以后可在服务器设置检查更新并确认升级。
 - **保留旧客户端兼容**：服务端升级保留账号、设备绑定、推送地址、历史、数据源和卡片订阅，App 1.0.0 的已有功能可继续使用。
 
-本次为服务端／Web 1.2.0 发行。新增卡片能力需要 App 1.2.0，手机版本是否可下载以 App Store 为准；App 1.0 / 1.1 可继续使用兼容布局。
+服务端 1.3.0 继续支持 App 1.2.0 的 v3 卡片，以及 App 1.0 / 1.1 的兼容布局。手机版本以 App Store 为准。
 
-[下载服务端 1.2.0](https://github.com/loewe1631/Vao-Push/releases/tag/v1.2.0) · [安装与升级](deploy/PUBLIC-INSTALL.md) · [官网与支持](https://push.vaovao.app)
+[下载服务端 1.3.0](https://github.com/loewe1631/Vao-Push/releases/tag/v1.3.0) · [安装与升级](deploy/PUBLIC-INSTALL.md) · [官网与支持](https://push.vaovao.app)
 
 ## 首次安装
 
 ```sh
-curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.2.0/install.sh -o vao-push-install.sh
+curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.3.0/install.sh -o vao-push-install.sh
 sudo bash vao-push-install.sh
 ```
 
@@ -32,7 +35,7 @@ sudo bash vao-push-install.sh
 **无需重新安装或清空数据。** 执行一次原地升级，保留原配置、密码、设备、地址和数据，并补齐 Web 更新功能：
 
 ```sh
-curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.2.0/install.sh -o vao-push-install.sh
+curl -fsSL https://github.com/loewe1631/Vao-Push/releases/download/v1.3.0/install.sh -o vao-push-install.sh
 sudo bash vao-push-install.sh --upgrade --prefix /opt/vao-push
 ```
 
